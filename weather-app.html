@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather App</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #fff;
+  }
+  .app {
+    width: 100%;
+    max-width: 420px;
+  }
+  .search-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .search-bar input {
+    flex: 1;
+    padding: 12px 18px;
+    border-radius: 50px;
+    border: 1.5px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border 0.2s;
+    backdrop-filter: blur(8px);
+  }
+  .search-bar input::placeholder { color: rgba(255,255,255,0.5); }
+  .search-bar input:focus { border-color: rgba(255,255,255,0.5); }
+  .search-bar button {
+    padding: 12px 20px;
+    border-radius: 50px;
+    border: none;
+    background: rgba(255,255,255,0.95);
+    color: #1a3a4a;
+    font-weight: 600;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s;
+    white-space: nowrap;
+  }
+  .search-bar button:hover { background: #fff; transform: scale(1.03); }
+  .search-bar button:active { transform: scale(0.97); }
+  .card {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
+    padding: 28px;
+    backdrop-filter: blur(16px);
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .location { font-size: 13px; color: rgba(255,255,255,0.6); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .city { font-family: 'DM Serif Display', serif; font-size: 32px; font-weight: 400; margin-bottom: 2px; }
+  .date { font-size: 13px; color: rgba(255,255,255,0.55); margin-bottom: 28px; }
+  .main-temp-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .temp-big { font-family: 'DM Serif Display', serif; font-size: 80px; font-weight: 400; line-height: 1; }
+  .weather-icon { font-size: 64px; line-height: 1; }
+  .desc { font-size: 18px; font-weight: 300; color: rgba(255,255,255,0.85); text-transform: capitalize; margin-bottom: 24px; }
+  .feels { font-size: 13px; color: rgba(255,255,255,0.5); margin-top: -18px; margin-bottom: 24px; }
+  .divider { height: 1px; background: rgba(255,255,255,0.12); margin-bottom: 20px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+  .stat-icon { font-size: 20px; margin-bottom: 6px; }
+  .stat-label { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+  .stat-val { font-size: 16px; font-weight: 500; }
+  .forecast-title { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.5); margin-bottom: 12px; }
+  .forecast-row { display: flex; justify-content: space-between; gap: 8px; }
+  .forecast-day {
+    flex: 1;
+    background: rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .forecast-day-name { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 6px; }
+  .forecast-day-icon { font-size: 22px; margin-bottom: 6px; }
+  .forecast-day-temp { font-size: 14px; font-weight: 500; }
+  .forecast-day-low { font-size: 11px; color: rgba(255,255,255,0.45); }
+  .error-msg { text-align: center; padding: 20px; color: rgba(255,255,255,0.6); font-size: 14px; }
+  .loading { text-align: center; padding: 40px; }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .unit-toggle { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 16px; }
+  .unit-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.6);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .unit-btn.active { background: rgba(255,255,255,0.15); color: #fff; border-color: rgba(255,255,255,0.5); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="search-bar">
+    <input type="text" id="cityInput" placeholder="Search city..." onkeydown="if(event.key==='Enter')fetchWeather()" />
+    <button onclick="fetchWeather()">Search</button>
+  </div>
+  <div class="unit-toggle">
+    <button class="unit-btn active" id="btnC" onclick="switchUnit('C')">°C</button>
+    <button class="unit-btn" id="btnF" onclick="switchUnit('F')">°F</button>
+  </div>
+  <div id="weatherCard"></div>
+</div>
+
+<script>
+const API_KEY = 'bd5e378503939ddaee76f12ad7a97608';
+let currentData = null;
+let currentUnit = 'C';
+
+const weatherIcons = {
+  'Clear': '☀️', 'Clouds': '☁️', 'Rain': '🌧️', 'Drizzle': '🌦️',
+  'Thunderstorm': '⛈️', 'Snow': '❄️', 'Mist': '🌫️', 'Fog': '🌫️',
+  'Haze': '🌁', 'Smoke': '🌫️', 'Dust': '🌬️', 'Sand': '🌬️',
+  'Ash': '🌋', 'Squall': '💨', 'Tornado': '🌪️'
+};
+
+const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function toF(c) { return Math.round(c * 9/5 + 32); }
+function tempStr(c) { return currentUnit === 'C' ? Math.round(c) + '°C' : toF(c) + '°F'; }
+function tempNum(c) { return currentUnit === 'C' ? Math.round(c) : toF(c); }
+function tempUnit() { return currentUnit === 'C' ? '°C' : '°F'; }
+
+function switchUnit(u) {
+  currentUnit = u;
+  document.getElementById('btnC').classList.toggle('active', u === 'C');
+  document.getElementById('btnF').classList.toggle('active', u === 'F');
+  if (currentData) renderWeather(currentData.current, currentData.forecast);
+}
+
+function showLoading() {
+  document.getElementById('weatherCard').innerHTML = `<div class="loading"><div class="spinner"></div><div style="color:rgba(255,255,255,0.6);font-size:14px;">Fetching weather...</div></div>`;
+}
+
+function showError(msg) {
+  document.getElementById('weatherCard').innerHTML = `<div class="card"><div class="error-msg">${msg}</div></div>`;
+}
+
+function getDateStr() {
+  const d = new Date();
+  return d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function renderWeather(cur, fore) {
+  const icon = weatherIcons[cur.weather[0].main] || '🌡️';
+  const main = cur.main;
+  const wind = cur.wind;
+  const vis = cur.visibility ? (cur.visibility / 1000).toFixed(1) + ' km' : 'N/A';
+
+  let forecastHTML = '';
+  if (fore && fore.list) {
+    const seen = {};
+    const futureDays = [];
+    for (const item of fore.list) {
+      const d = new Date(item.dt * 1000);
+      const key = d.toDateString();
+      const today = new Date().toDateString();
+      if (key !== today && !seen[key]) {
+        seen[key] = { min: item.main.temp_min, max: item.main.temp_max, icon: weatherIcons[item.weather[0].main] || '🌡️', day: days[d.getDay()] };
+        futureDays.push(key);
+      } else if (seen[key]) {
+        seen[key].min = Math.min(seen[key].min, item.main.temp_min);
+        seen[key].max = Math.max(seen[key].max, item.main.temp_max);
+      }
+      if (futureDays.length >= 5) break;
+    }
+    forecastHTML = `
+      <div class="forecast-title">5-day forecast</div>
+      <div class="forecast-row">
+        ${futureDays.slice(0,5).map(k => `
+          <div class="forecast-day">
+            <div class="forecast-day-name">${seen[k].day}</div>
+            <div class="forecast-day-icon">${seen[k].icon}</div>
+            <div class="forecast-day-temp">${tempNum(seen[k].max)}${tempUnit()}</div>
+            <div class="forecast-day-low">${tempNum(seen[k].min)}${tempUnit()}</div>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  document.getElementById('weatherCard').innerHTML = `
+    <div class="card">
+      <div class="location">📍 ${cur.sys.country}</div>
+      <div class="city">${cur.name}</div>
+      <div class="date">${getDateStr()}</div>
+      <div class="main-temp-row">
+        <div class="temp-big">${tempNum(main.temp)}${tempUnit()}</div>
+        <div class="weather-icon">${icon}</div>
+      </div>
+      <div class="desc">${cur.weather[0].description}</div>
+      <div class="feels">Feels like ${tempStr(main.feels_like)} · Humidity ${main.humidity}%</div>
+      <div class="divider"></div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🌡️</div>
+          <div class="stat-label">Min / Max</div>
+          <div class="stat-val">${tempNum(main.temp_min)}° / ${tempNum(main.temp_max)}°</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💨</div>
+          <div class="stat-label">Wind</div>
+          <div class="stat-val">${Math.round(wind.speed)} m/s</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">👁️</div>
+          <div class="stat-label">Visibility</div>
+          <div class="stat-val">${vis}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔽</div>
+          <div class="stat-label">Pressure</div>
+          <div class="stat-val">${main.pressure} hPa</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🌅</div>
+          <div class="stat-label">Sunrise</div>
+          <div class="stat-val">${new Date(cur.sys.sunrise*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🌇</div>
+          <div class="stat-label">Sunset</div>
+          <div class="stat-val">${new Date(cur.sys.sunset*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      ${forecastHTML}
+    </div>`;
+}
+
+async function fetchWeather() {
+  const city = document.getElementById('cityInput').value.trim();
+  if (!city) { showError('Please enter a city name.'); return; }
+  showLoading();
+  try {
+    const [curRes, foreRes] = await Promise.all([
+      fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`),
+      fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`)
+    ]);
+    if (!curRes.ok) {
+      showError(curRes.status === 404 ? 'City not found. Try another name.' : 'Something went wrong. Please try again.');
+      return;
+    }
+    const cur = await curRes.json();
+    const fore = foreRes.ok ? await foreRes.json() : null;
+    currentData = { current: cur, forecast: fore };
+    renderWeather(cur, fore);
+  } catch(e) {
+    showError('Network error. Please check your connection.');
+  }
+}
+
+document.getElementById('cityInput').value = 'Chennai';
+fetchWeather();
+</script>
+</body>
+</html>
